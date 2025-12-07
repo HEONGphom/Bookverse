@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BookVerse | Share Your Poems</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        black: '#000000',
+                        dark: '#121212',
+                        darkGray: '#262626',
+                        accent: '#0095F6',
+                        danger: '#ED4956',
+                        success: '#00D26A',
+                        storyRing: '#d62976',
+                        cardBg: '#1C1C1E'
+                    },
+                    fontFamily: {
+                        serif: ['Georgia', 'Cambria', 'Times New Roman', 'Times', 'serif'],
+                        sans: ['-apple-system', 'BlinkMacSystemFont', "Segoe UI", 'Roboto', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #000; color: #fff; overscroll-behavior-y: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .story-ring { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); padding: 2px; border-radius: 50%; }
+        .nav-item.active i { color: #fff; }
+        .nav-item i { color: #dbdbdb; transition: 0.2s; }
+        
+        .edit-input-group { background-color: #121212; border: 1px solid #363636; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+        .edit-input-group:focus-within { border-color: #fff; }
+        .edit-label { font-size: 11px; color: #a8a8a8; display: block; margin-bottom: 2px; }
+        .edit-input { background: transparent; color: white; width: 100%; outline: none; font-size: 15px; }
+        
+        .upload-tab { padding-bottom: 8px; font-weight: bold; color: #888; cursor: pointer; border-bottom: 2px solid transparent; flex: 1; text-align: center; }
+        .upload-tab.active { color: white; border-color: white; }
+        
+        /* Checkbox/Toggle Styling */
+        input[type="checkbox"] { accent-color: #0095F6; cursor: pointer; }
+        
+        .toggle-checkbox:checked { right: 0; border-color: #0095F6; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #0095F6; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #9CA3AF; transition: all 0.3s; }
+        .toggle-label { width: 3rem; height: 1.5rem; background-color: #4B5563; transition: all 0.3s; }
+        .toggle-container { position: relative; width: 3rem; height: 1.5rem; }
+        .dot { position: absolute; top: 0.15rem; left: 0.15rem; width: 1.2rem; height: 1.2rem; background-color: white; border-radius: 50%; transition: all 0.3s; }
+        input:checked ~ .dot { transform: translateX(100%); left: 0.25rem; }
+    </style>
+</head>
+<body class="h-screen flex flex-col font-sans select-none">
+
+    <div id="authScreen" class="fixed inset-0 z-50 bg-black flex flex-col justify-center items-center p-8">
+        <h1 class="text-4xl font-serif font-bold mb-8 tracking-wide">BookVerse</h1>
+        
+        <div class="w-full max-w-xs space-y-3">
+            <input type="email" id="authEmail" placeholder="Email" class="w-full bg-dark border border-darkGray rounded p-3 text-sm focus:border-gray-500 outline-none transition text-white">
+            <input type="password" id="authPass" placeholder="Password" class="w-full bg-dark border border-darkGray rounded p-3 text-sm focus:border-gray-500 outline-none transition text-white">
+            
+            <div class="flex items-start gap-2 py-2 px-1">
+                <input type="checkbox" id="policyCheck" class="mt-0.5">
+                <label for="policyCheck" class="text-xs text-gray-400 leading-tight select-none cursor-pointer">
+                    I agree to the <a href="privacy.html" target="_blank" class="text-accent font-bold hover:underline">Privacy Policy</a> and Terms of Use.
+                </label>
+            </div>
+
+            <button onclick="handleAuth()" id="authBtn" class="w-full bg-accent text-white font-bold py-2 rounded text-sm mt-2 hover:bg-blue-600 transition">Log In</button>
+        </div>
+
+        <div class="flex items-center gap-2 my-6 w-full max-w-xs">
+            <div class="h-px bg-darkGray flex-1"></div>
+            <span class="text-gray-500 text-xs font-bold">OR</span>
+            <div class="h-px bg-darkGray flex-1"></div>
+        </div>
+        
+        <div class="text-center">
+            <button onclick="toggleAuthMode()" id="authSwitchBtn" class="text-sm text-blue-400 font-bold">Don't have an account? Sign Up</button>
+        </div>
+        
+        <p id="authError" class="text-danger text-xs mt-4 hidden text-center px-4"></p>
+    </div>
+
+    <div id="appScreen" class="hidden flex-col h-full w-full max-w-md mx-auto bg-black relative border-x border-darkGray">
+        
+        <header id="topBar" class="h-12 flex justify-between items-center px-4 border-b border-darkGray bg-black sticky top-0 z-30">
+            <h1 class="text-xl font-serif font-bold cursor-pointer" onclick="navTo('home')">Book Verse</h1>
+            <div class="flex gap-5">
+                <button onclick="navTo('upload')" class="text-xl"><i class="far fa-plus-square"></i></button>
+                <div class="relative cursor-pointer" onclick="navTo('notifications')">
+                    <i class="far fa-heart text-xl"></i>
+                    <div id="notif-dot" class="absolute top-0 right-0 w-2 h-2 bg-danger rounded-full hidden"></div>
+                </div>
+                <div class="relative cursor-pointer" onclick="navTo('chatList')">
+                    <i class="fab fa-facebook-messenger text-xl"></i>
+                </div>
+            </div>
+        </header>
+
+        <main id="mainContent" class="flex-1 overflow-y-auto no-scrollbar relative">
+            
+            <div id="view-home" class="page-view pb-16">
+                <div class="flex gap-4 p-4 overflow-x-auto no-scrollbar border-b border-darkGray" id="storiesTray">
+                    <div class="flex flex-col items-center gap-1 cursor-pointer" onclick="promptUploadStory()">
+                        <div class="w-16 h-16 rounded-full bg-darkGray flex items-center justify-center relative border border-black">
+                            <img id="my-story-avatar" src="https://via.placeholder.com/60" class="w-full h-full rounded-full object-cover opacity-50">
+                            <div class="absolute bottom-0 right-0 bg-accent text-white w-5 h-5 rounded-full flex items-center justify-center text-xs border-2 border-black">+</div>
+                        </div>
+                        <span class="text-xs text-gray-400">Your Story</span>
+                    </div>
+                </div>
+                <div id="feedContainer" class="flex flex-col">
+                    <div class="py-10 text-center text-gray-500 text-sm">Loading Poems...</div>
+                </div>
+            </div>
+
+            <div id="view-explore" class="page-view hidden pb-16">
+                <div class="p-2 sticky top-0 bg-black z-20">
+                    <div class="bg-dark rounded-lg flex items-center px-3 py-2">
+                        <i class="fas fa-search text-gray-500 text-sm"></i>
+                        <input type="text" id="searchInput" placeholder="Search" class="bg-transparent border-none outline-none text-white text-sm ml-2 w-full" onkeyup="handleSearch()">
+                    </div>
+                </div>
+                <div id="exploreGrid" class="grid grid-cols-3 gap-0.5 mt-2"></div>
+            </div>
+
+            <div id="view-upload" class="page-view hidden h-full bg-black z-40 absolute inset-0">
+                <div class="h-12 flex justify-between items-center px-4 border-b border-darkGray">
+                    <button onclick="navTo('home')" class="text-white"><i class="fas fa-times"></i></button>
+                    <span class="font-bold">New Post</span>
+                    <button onclick="submitPost()" class="text-accent font-bold text-sm">Share</button>
+                </div>
+                
+                <div class="flex px-4 pt-4 border-b border-darkGray">
+                    <div class="upload-tab active" id="tab-poem" onclick="switchUploadMode('poem')">Poem</div>
+                    <div class="upload-tab flex items-center justify-center gap-2" id="tab-story" onclick="switchUploadMode('story')">
+                        Story <i class="fas fa-lock text-xs hidden" id="story-lock-icon"></i>
+                    </div>
+                </div>
+
+                <div class="p-4 overflow-y-auto" style="height: calc(100% - 100px);">
+                    <div id="upload-poem-ui">
+                        <div class="mb-4">
+                            <input type="text" id="urlInput" placeholder="Paste Image URL here (Required)" class="w-full bg-darkGray border border-gray-700 text-white text-sm px-3 py-3 rounded-lg outline-none focus:border-gray-500 transition" oninput="previewUrl()">
+                        </div>
+                        <div class="flex flex-col gap-4 mb-2">
+                            <div id="previewContainer" class="w-full h-48 bg-darkGray flex items-center justify-center relative overflow-hidden rounded-lg hidden">
+                                <img id="previewImg" class="w-full h-full object-cover">
+                            </div>
+                            <textarea id="captionInput" placeholder="Write your poem... (Max 100 words for free users)" class="w-full bg-transparent text-white resize-none outline-none font-serif text-lg leading-relaxed h-32"></textarea>
+                        </div>
+                    </div>
+                    <div id="upload-story-ui" class="hidden">
+                        <input type="text" id="storyTitle" placeholder="Story Title" class="w-full bg-transparent text-xl font-bold mb-4 outline-none border-b border-darkGray pb-2">
+                        <textarea id="storyContent" placeholder="Write your story here... (Text Only)" class="w-full h-96 bg-transparent text-white resize-none outline-none font-serif text-lg leading-relaxed"></textarea>
+                    </div>
+                    <div class="border-t border-darkGray py-3 mt-2">
+                        <input type="text" id="locationInput" placeholder="Add Location" class="w-full bg-transparent text-sm outline-none text-white">
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-comments" class="page-view hidden h-full bg-black z-50 absolute inset-0 flex flex-col">
+                <div class="flex items-center px-4 py-3 border-b border-darkGray bg-black sticky top-0">
+                    <button onclick="closeComments()" class="mr-4 text-white"><i class="fas fa-arrow-left text-xl"></i></button>
+                    <span class="font-bold text-lg">Comments</span>
+                </div>
+                <div id="comments-list" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar"></div>
+                <div class="p-3 border-t border-darkGray flex items-center gap-3 bg-black sticky bottom-0">
+                    <img id="comment-my-pic" class="w-8 h-8 rounded-full border border-gray-700">
+                    <div class="flex-1 relative">
+                        <input type="text" id="comment-input" class="w-full bg-darkGray rounded-full px-4 py-2 text-sm outline-none text-white border border-transparent focus:border-gray-600" placeholder="Add a comment...">
+                    </div>
+                    <button onclick="submitComment()" class="text-accent font-bold text-sm">Post</button>
+                </div>
+            </div>
+
+            <div id="view-profile" class="page-view hidden pb-16">
+                <div class="p-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="w-20 h-20 rounded-full p-0.5 bg-gray-600 relative">
+                            <img id="profile-pic" src="https://via.placeholder.com/150" class="w-full h-full rounded-full object-cover bg-black border-2 border-black">
+                        </div>
+                        <div class="flex gap-6 text-center mr-4">
+                            <div><div class="font-bold text-lg" id="prof-posts">0</div><div class="text-xs text-gray-400">Posts</div></div>
+                            <div><div class="font-bold text-lg" id="prof-followers">0</div><div class="text-xs text-gray-400">Followers</div></div>
+                            <div><div class="font-bold text-lg" id="prof-following">0</div><div class="text-xs text-gray-400">Following</div></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="font-bold flex items-center gap-1">
+                            <span id="prof-name">Username</span> <i id="prof-badge" class="fas fa-check-circle text-accent text-xs hidden"></i>
+                        </div>
+                        <div class="text-sm text-gray-400 mt-1" id="prof-pronouns"></div>
+                        <div class="text-sm font-serif text-gray-300 mt-1 whitespace-pre-line" id="prof-bio">Bio...</div>
+                    </div>
+                    <div class="flex gap-2 mt-4">
+                        <button onclick="openEditProfile()" class="flex-1 bg-darkGray py-1.5 rounded text-sm font-bold">Edit profile</button>
+                        <button onclick="navTo('settings')" class="bg-darkGray px-3 rounded"><i class="fas fa-cog"></i></button>
+                    </div>
+                    
+                    <div id="verified-promo" class="mt-6 bg-darkGray bg-opacity-40 p-3 rounded flex justify-between items-center cursor-pointer" onclick="buyVerification()">
+                        <div>
+                            <p class="text-sm font-bold">Flashpoint Verified</p>
+                            <p class="text-xs text-gray-400">Unlock Stories & Links</p>
+                        </div>
+                        <div class="text-accent text-sm font-bold">₹199/mo</div>
+                    </div>
+
+                    <div class="flex border-t border-darkGray mt-4">
+                        <button class="flex-1 py-3 border-b border-white" id="tab-my-posts" onclick="switchProfileTab('posts')"><i class="fas fa-th"></i></button>
+                        <button class="flex-1 py-3 text-gray-500" id="tab-saved-posts" onclick="switchProfileTab('saved')"><i class="far fa-bookmark"></i></button>
+                    </div>
+                    <div id="profile-grid" class="grid grid-cols-3 gap-0.5"></div>
+                </div>
+            </div>
+
+            <div id="view-settings" class="page-view hidden h-full bg-black z-50 absolute inset-0 overflow-y-auto">
+                <div class="flex items-center px-4 py-3 sticky top-0 bg-black z-10 border-b border-darkGray">
+                    <button onclick="navTo('profile')" class="text-2xl text-white mr-4"><i class="fas fa-arrow-left"></i></button>
+                    <span class="text-xl font-bold">Settings</span>
+                </div>
+                <div class="p-4 space-y-2">
+                    
+                    <div class="flex justify-between items-center py-3 border-b border-darkGray">
+                        <div>
+                            <div class="font-bold text-white flex items-center gap-2">
+                                <i class="fas fa-lock text-sm"></i> Private Account
+                            </div>
+                            <div class="text-xs text-gray-400 mt-1">Only followers can see your photos</div>
+                        </div>
+                        <div class="toggle-container cursor-pointer" onclick="togglePrivacy()">
+                            <input type="checkbox" id="privacy-toggle" class="hidden">
+                            <label for="privacy-toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-700 cursor-pointer pointer-events-none"></label>
+                            <div class="dot pointer-events-none"></div>
+                        </div>
+                    </div>
+
+                    <div class="border-b border-darkGray pb-2">
+                        <button onclick="document.getElementById('password-section').classList.toggle('hidden')" class="w-full text-left py-3 font-bold flex justify-between items-center">
+                            <span><i class="fas fa-key text-sm mr-2"></i> Change Password</span>
+                            <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
+                        </button>
+                        <div id="password-section" class="hidden mt-1 space-y-2 mb-2 bg-darkGray p-3 rounded-lg">
+                            <input type="password" id="new-password" placeholder="New Password" class="w-full bg-black p-2 rounded text-white text-sm outline-none border border-gray-700">
+                            <button onclick="handleChangePassword()" class="w-full bg-accent text-white py-1.5 rounded text-sm font-bold mt-2">Update Password</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                         <button onclick="handleDeleteAccount()" class="w-full text-left py-3 text-danger font-bold flex items-center gap-2">
+                            <i class="fas fa-trash-alt"></i> Delete Account Permanently
+                        </button>
+                    </div>
+
+                    <button onclick="auth.signOut()" class="w-full text-accent font-bold py-4 mt-4 border-t border-darkGray">Log out</button>
+                    
+                    <div class="text-center mt-8">
+                         <a href="privacy.html" class="text-xs text-gray-500 block mb-2">Privacy Policy</a>
+                         <p class="text-xs text-gray-600">BookVerse v1.2.0</p>
+                    </div>
+                </div>
+            </div>
+             
+             <div id="view-editProfile" class="page-view hidden h-full bg-black z-50 absolute inset-0 overflow-y-auto">
+                 <div class="flex items-center px-4 py-3 sticky top-0 bg-black z-10">
+                    <button onclick="navTo('profile')" class="text-2xl text-white mr-4"><i class="fas fa-arrow-left"></i></button>
+                    <span class="text-xl font-bold flex-1">Edit profile</span>
+                    <button onclick="saveProfile()" class="text-accent font-bold text-lg"><i class="fas fa-check"></i></button>
+                </div>
+                <div class="p-4">
+                     <div class="flex flex-col items-center mb-6">
+                        <div class="w-24 h-24 rounded-full overflow-hidden mb-3 relative"><img id="edit-preview-pic" class="w-full h-full object-cover"></div>
+                        <button onclick="changeProfilePicUrl()" class="text-accent font-bold text-sm">Change photo</button>
+                    </div>
+                    <div class="edit-input-group"><label class="edit-label">Name</label><input type="text" id="edit-name" class="edit-input"></div>
+                    <div class="edit-input-group"><label class="edit-label">Username</label><input type="text" id="edit-username" class="edit-input"></div>
+                    <div class="edit-input-group"><label class="edit-label">Bio</label><textarea id="edit-bio" class="edit-input resize-none" rows="2"></textarea></div>
+                    <div class="edit-input-group"><label class="edit-label">Pronouns</label><input type="text" id="edit-pronouns" class="edit-input"></div>
+                </div>
+            </div>
+
+            <div id="view-chatList" class="page-view hidden bg-black h-full absolute inset-0 z-40">
+                <div class="h-12 flex items-center px-4 border-b border-darkGray">
+                    <button onclick="navTo('home')" class="mr-4"><i class="fas fa-arrow-left"></i></button>
+                    <span class="font-bold text-lg">Messages</span>
+                </div>
+                <div class="p-4 text-xs text-gray-500 bg-gray-900">You can only message people if you follow each other.</div>
+                <div id="chat-roster" class="p-4 flex flex-col gap-4"></div>
+            </div>
+
+            <div id="view-chatRoom" class="page-view hidden bg-black h-full absolute inset-0 z-50 flex flex-col">
+                <div class="h-14 flex items-center px-4 border-b border-darkGray bg-black">
+                    <button onclick="navTo('chatList')" class="mr-3"><i class="fas fa-arrow-left"></i></button>
+                    <img id="chat-header-img" class="w-8 h-8 rounded-full bg-gray-700 mr-2">
+                    <div class="flex-1">
+                        <div class="font-bold text-sm" id="chat-header-name">User</div>
+                        <div class="text-xs text-gray-500">Active now</div>
+                    </div>
+                </div>
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 flex flex-col gap-2"></div>
+                <div class="p-3 border-t border-darkGray flex items-center gap-2 bg-black">
+                    <input type="text" id="msg-input" class="flex-1 bg-darkGray rounded-full px-4 py-2 text-sm outline-none text-white" placeholder="Message...">
+                    <button onclick="sendMessage()" class="text-accent font-bold text-sm">Send</button>
+                </div>
+            </div>
+
+            <div id="view-notifications" class="page-view hidden pb-16">
+                <h2 class="font-bold p-4 text-lg">Activity</h2>
+                <div id="notif-list" class="px-4 flex flex-col gap-4"></div>
+            </div>
+
+        </main>
+
+        <nav id="bottomNav" class="h-12 border-t border-darkGray bg-black flex justify-around items-center sticky bottom-0 z-30">
+            <button onclick="navTo('home')" class="nav-item active text-2xl"><i class="fas fa-home"></i></button>
+            <button onclick="navTo('explore')" class="nav-item text-2xl"><i class="fas fa-search"></i></button>
+            <button onclick="navTo('upload')" class="nav-item text-2xl"><i class="far fa-plus-square"></i></button>
+            <button onclick="navTo('notifications')" class="nav-item text-2xl"><i class="far fa-heart"></i></button>
+            <button onclick="navTo('profile')" class="nav-item">
+                <img id="nav-profile-pic" src="https://via.placeholder.com/24" class="w-6 h-6 rounded-full border border-gray-500">
+            </button>
+        </nav>
+    </div>
+
+    <div id="toast" class="fixed top-14 left-1/2 transform -translate-x-1/2 bg-white text-black px-4 py-2 rounded-lg text-sm font-bold shadow-lg opacity-0 pointer-events-none transition duration-300 z-[60]">
+        Notification
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <script>
+        // CONFIG
+        const firebaseConfig = {
+          apiKey: "AIzaSyBo39CBWxepMgAKK3WeCAeguGst0HLFzMM",
+          authDomain: "flashxchutan.firebaseapp.com",
+          databaseURL: "https://flashxchutan-default-rtdb.firebaseio.com",
+          projectId: "flashxchutan",
+          storageBucket: "flashxchutan.firebasestorage.app",
+          messagingSenderId: "491777588242",
+          appId: "1:491777588242:web:d6ecc2fbd9f70897362ccb"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+        const storage = firebase.storage();
+        
+        let currentUser = null;
+        let userData = null;
+        let currentChatId = null;
+        let currentPostIdForComments = null;
+        let tempProfilePic = ""; 
+        let uploadMode = 'poem';
+
+        // AUTH STATE
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                db.ref(`users/${user.uid}`).on('value', snap => {
+                    userData = snap.val();
+                    if(userData && userData.disabled) { auth.signOut(); return; }
+                    document.getElementById('authScreen').classList.add('hidden');
+                    document.getElementById('appScreen').classList.remove('hidden');
+                    document.getElementById('appScreen').classList.add('flex');
+                    updateUI(userData);
+                    loadFeed();
+                    loadStories();
+                });
+            } else {
+                currentUser = null;
+                document.getElementById('authScreen').classList.remove('hidden');
+                document.getElementById('appScreen').classList.add('hidden');
+                document.getElementById('appScreen').classList.remove('flex');
+            }
+        });
+
+        function updateUI(u) {
+            document.getElementById('nav-profile-pic').src = u.profilePic || 'https://via.placeholder.com/24';
+            document.getElementById('my-story-avatar').src = u.profilePic || 'https://via.placeholder.com/60';
+            document.getElementById('prof-name').innerText = u.name || u.username;
+            document.getElementById('prof-bio').innerText = u.bio || '';
+            document.getElementById('prof-pronouns').innerText = u.pronouns || '';
+            document.getElementById('profile-pic').src = u.profilePic || 'https://via.placeholder.com/150';
+            document.getElementById('prof-followers').innerText = u.followers ? Object.keys(u.followers).length : 0;
+            document.getElementById('prof-following').innerText = u.following ? Object.keys(u.following).length : 0;
+            document.getElementById('comment-my-pic').src = u.profilePic || 'https://via.placeholder.com/24';
+            
+            // Verification Badge
+            if(u.isVerified) {
+                document.getElementById('prof-badge').classList.remove('hidden');
+                document.getElementById('verified-promo').classList.add('hidden');
+                document.getElementById('story-lock-icon').classList.add('hidden');
+            } else {
+                document.getElementById('prof-badge').classList.add('hidden');
+                document.getElementById('verified-promo').classList.remove('hidden');
+                document.getElementById('story-lock-icon').classList.remove('hidden');
+            }
+
+            // Edit Inputs
+            document.getElementById('edit-name').value = u.name || '';
+            document.getElementById('edit-username').value = u.username || '';
+            document.getElementById('edit-bio').value = u.bio || '';
+            document.getElementById('edit-pronouns').value = u.pronouns || '';
+            document.getElementById('edit-preview-pic').src = u.profilePic || '';
+            tempProfilePic = u.profilePic;
+
+            // Update Privacy Toggle State
+            document.getElementById('privacy-toggle').checked = u.isPrivate || false;
+        }
+
+        // --- SETTINGS LOGIC ---
+        function togglePrivacy() {
+            const currentStatus = document.getElementById('privacy-toggle').checked;
+            const newStatus = !currentStatus;
+            
+            // Optimistic Update
+            document.getElementById('privacy-toggle').checked = newStatus;
+            
+            db.ref(`users/${currentUser.uid}`).update({ isPrivate: newStatus }).then(() => {
+                showToast(newStatus ? "Account is now Private" : "Account is now Public");
+            }).catch(e => {
+                showToast("Error updating privacy");
+                document.getElementById('privacy-toggle').checked = currentStatus; // Revert
+            });
+        }
+
+        function handleChangePassword() {
+            const newPass = document.getElementById('new-password').value;
+            if (newPass.length < 6) return showToast("Password must be 6+ chars");
+
+            currentUser.updatePassword(newPass).then(() => {
+                showToast("Password Updated Successfully");
+                document.getElementById('new-password').value = "";
+                document.getElementById('password-section').classList.add('hidden');
+            }).catch((error) => {
+                showToast("Error: " + error.message);
+                if (error.code === 'auth/requires-recent-login') {
+                    alert("For security, please log out and log back in to change your password.");
+                    auth.signOut();
+                }
+            });
+        }
+
+        function handleDeleteAccount() {
+            const confirmName = prompt("This action is permanent.\nType 'DELETE' to confirm deletion:");
+            if (confirmName === "DELETE") {
+                const uid = currentUser.uid;
+                
+                // 1. Delete user data from Database
+                db.ref(`users/${uid}`).remove().then(() => {
+                    // 2. Delete user from Auth
+                    currentUser.delete().then(() => {
+                        alert("Account deleted.");
+                        location.reload();
+                    }).catch(error => {
+                        showToast("Auth Error: " + error.message);
+                         if (error.code === 'auth/requires-recent-login') {
+                            alert("For security, please log out and log back in to delete your account.");
+                            auth.signOut();
+                        }
+                    });
+                }).catch(e => showToast("Error deleting data"));
+            }
+        }
+
+        // --- NAVIGATION & EXISTING LOGIC ---
+        function navTo(viewId) {
+            document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
+            
+            if(viewId === 'upload') document.getElementById('view-upload').classList.remove('hidden');
+            else if(viewId === 'chatList') {
+                document.getElementById('view-chatList').classList.remove('hidden');
+                loadChatList();
+            } else {
+                const target = document.getElementById(`view-${viewId}`);
+                if(target) target.classList.remove('hidden');
+            }
+            
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active');
+                el.querySelector('i').style.color = '#dbdbdb';
+            });
+            const navMap = { 'home': 0, 'explore': 1, 'notifications': 3, 'profile': 4 };
+            if (navMap[viewId] !== undefined) {
+                const btn = document.querySelectorAll('.nav-item')[navMap[viewId]];
+                btn.classList.add('active');
+                btn.querySelector('i').style.color = '#fff';
+            }
+
+            if(viewId === 'profile') renderProfile(currentUser.uid, 'posts');
+        }
+
+        function switchUploadMode(mode) {
+            uploadMode = mode;
+            document.querySelectorAll('.upload-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${mode}`).classList.add('active');
+
+            if(mode === 'poem') {
+                document.getElementById('upload-poem-ui').classList.remove('hidden');
+                document.getElementById('upload-story-ui').classList.add('hidden');
+            } else {
+                document.getElementById('upload-poem-ui').classList.add('hidden');
+                document.getElementById('upload-story-ui').classList.remove('hidden');
+            }
+        }
+
+        // --- AUTH ---
+        let isLoginMode = true;
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authSwitchBtn').innerText = isLoginMode ? "Don't have an account? Sign Up" : "Have an account? Log In";
+            document.getElementById('authBtn').innerText = isLoginMode ? "Log In" : "Sign Up";
+        }
+
+        function handleAuth() {
+            const email = document.getElementById('authEmail').value;
+            const pass = document.getElementById('authPass').value;
+            const agreed = document.getElementById('policyCheck').checked;
+            const err = document.getElementById('authError');
+            
+            if(!email || !pass) return;
+            
+            if(!agreed) {
+                err.innerText = "Please accept the Privacy Policy to continue.";
+                err.classList.remove('hidden');
+                return;
+            }
+            err.classList.add('hidden');
+
+            if (isLoginMode) {
+                auth.signInWithEmailAndPassword(email, pass).catch(e => {
+                    err.innerText = e.message;
+                    err.classList.remove('hidden');
+                });
+            } else {
+                auth.createUserWithEmailAndPassword(email, pass).then(c => {
+                    db.ref('users/' + c.user.uid).set({ username: email.split('@')[0], email, profilePic: 'https://via.placeholder.com/150', isVerified: false, isPrivate: false });
+                }).catch(e => {
+                    err.innerText = e.message;
+                    err.classList.remove('hidden');
+                });
+            }
+        }
+
+        // --- UPLOAD ---
+        function previewUrl() {
+            const url = document.getElementById('urlInput').value.trim();
+            const container = document.getElementById('previewContainer');
+            const img = document.getElementById('previewImg');
+            if(url) { img.src = url; container.classList.remove('hidden'); } 
+            else { container.classList.add('hidden'); }
+        }
+
+        async function submitPost() {
+            if (uploadMode === 'story' && !userData.isVerified) return showToast("Stories are for Verified users only.");
+
+            let caption = "", content = "", title = "", finalImageUrl = "";
+
+            if (uploadMode === 'poem') {
+                caption = document.getElementById('captionInput').value;
+                const urlInput = document.getElementById('urlInput').value.trim();
+                const wordCount = caption.trim().split(/\s+/).length;
+                if (!userData.isVerified && wordCount > 100) return showToast(`Limit exceeded: ${wordCount}/100 words.`);
+                finalImageUrl = urlInput;
+                if(!finalImageUrl) return showToast("Poems require an image URL.");
+            } else {
+                title = document.getElementById('storyTitle').value;
+                content = document.getElementById('storyContent').value;
+                if(!title || !content) return showToast("Title and content required.");
+            }
+
+            const postData = {
+                uid: currentUser.uid,
+                type: uploadMode,
+                imageUrl: finalImageUrl || "",
+                caption: caption,
+                title: title,
+                content: content,
+                location: document.getElementById('locationInput').value,
+                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                username: userData.username,
+                profilePic: userData.profilePic
+            };
+
+            const key = db.ref('posts').push().key;
+            await db.ref(`posts/${key}`).set(postData);
+            showToast("Shared!");
+            navTo('home');
+            document.getElementById('captionInput').value = '';
+            document.getElementById('storyContent').value = '';
+            document.getElementById('storyTitle').value = '';
+            document.getElementById('urlInput').value = '';
+            document.getElementById('previewContainer').classList.add('hidden');
+        }
+
+        // --- FEED ---
+        function loadFeed() {
+            db.ref('posts').limitToLast(50).on('value', snap => {
+                const container = document.getElementById('feedContainer');
+                container.innerHTML = '';
+                const posts = [];
+                snap.forEach(c => posts.push({key: c.key, ...c.val()}));
+                
+                posts.reverse().forEach(p => {
+                    const isLiked = p.likes && p.likes[currentUser.uid];
+                    const likeIcon = isLiked ? 'fas fa-heart text-danger' : 'far fa-heart';
+                    let isSaved = false;
+                    if(userData.savedPosts && userData.savedPosts[p.key]) isSaved = true;
+                    const saveIcon = isSaved ? 'fas fa-bookmark text-white' : 'far fa-bookmark';
+
+                    let mainContentHtml = '';
+                    if (p.type === 'story') {
+                        mainContentHtml = `
+                            <div class="px-4 py-6 bg-gray-900 min-h-[200px] flex flex-col justify-center items-center text-center">
+                                <h3 class="font-serif font-bold text-xl mb-2">${p.title}</h3>
+                                <p class="font-serif text-gray-300 text-sm line-clamp-6">${p.content}</p>
+                                <span class="text-accent text-xs mt-2 uppercase tracking-wide">Read Story</span>
+                            </div>
+                        `;
+                    } else {
+                        mainContentHtml = `<img src="${p.imageUrl}" class="w-full object-cover max-h-[500px]" ondblclick="toggleLike('${p.key}')">`;
+                    }
+                    
+                    let followBtn = '';
+                    if (p.uid !== currentUser.uid) {
+                        const isFollowing = userData.following && userData.following[p.uid];
+                        followBtn = `<button onclick="toggleFollow('${p.uid}')" class="text-xs font-bold ${isFollowing ? 'text-gray-500' : 'text-accent'} ml-2">${isFollowing ? 'Following' : 'Follow'}</button>`;
+                    }
+
+                    const html = `
+                        <div class="mb-4 bg-black border-b border-darkGray pb-4">
+                            <div class="flex items-center justify-between px-3 py-2">
+                                <div class="flex items-center gap-2">
+                                    <div class="story-ring p-[2px] w-8 h-8 rounded-full">
+                                        <img src="${p.profilePic}" class="w-full h-full rounded-full bg-black border border-black">
+                                    </div>
+                                    <span class="font-bold text-sm">${p.username}</span>
+                                    ${followBtn}
+                                </div>
+                            </div>
+                            ${mainContentHtml}
+                            <div class="px-3 pt-3 flex justify-between text-2xl">
+                                <div class="flex gap-4">
+                                    <button onclick="toggleLike('${p.key}')"><i class="${likeIcon} transition"></i></button>
+                                    <button onclick="openComments('${p.key}')"><i class="far fa-comment -scale-x-100"></i></button>
+                                </div>
+                                <button onclick="toggleSave('${p.key}')"><i class="${saveIcon}"></i></button>
+                            </div>
+                            <div class="px-3 pt-2">
+                                <div class="text-sm">
+                                    <span class="font-bold mr-1">${p.username}</span>
+                                    <span class="font-serif italic text-gray-300">"${p.type === 'story' ? p.title : p.caption}"</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += html;
+                });
+            });
+        }
+
+        function toggleLike(key) {
+            const ref = db.ref(`posts/${key}/likes/${currentUser.uid}`);
+            ref.once('value', s => s.exists() ? ref.remove() : ref.set(true));
+        }
+
+        function toggleSave(postKey) {
+            const ref = db.ref(`users/${currentUser.uid}/savedPosts/${postKey}`);
+            ref.once('value', snap => {
+                if(snap.exists()) { ref.remove(); showToast("Unsaved"); } 
+                else { ref.set(true); showToast("Saved"); }
+            });
+        }
+
+        function toggleFollow(targetUid) {
+            const myRef = db.ref(`users/${currentUser.uid}/following/${targetUid}`);
+            const theirRef = db.ref(`users/${targetUid}/followers/${currentUser.uid}`);
+            myRef.once('value', snap => {
+                if(snap.exists()) { myRef.remove(); theirRef.remove(); showToast("Unfollowed"); } 
+                else { 
+                    myRef.set(true); theirRef.set(true); showToast("Following");
+                     db.ref(`notifications/${targetUid}`).push({ from: currentUser.uid, action: 'started following you', time: firebase.database.ServerValue.TIMESTAMP });
+                }
+            });
+        }
+
+        function openComments(postKey) {
+            currentPostIdForComments = postKey;
+            document.getElementById('view-comments').classList.remove('hidden');
+            loadComments(postKey);
+        }
+
+        function closeComments() {
+            document.getElementById('view-comments').classList.add('hidden');
+            if(currentPostIdForComments) db.ref(`posts/${currentPostIdForComments}/comments`).off();
+            currentPostIdForComments = null;
+        }
+
+        function loadComments(key) {
+            const list = document.getElementById('comments-list');
+            list.innerHTML = '<div class="text-gray-500 text-center text-sm mt-4">Loading...</div>';
+            db.ref(`posts/${key}/comments`).on('value', snap => {
+                list.innerHTML = '';
+                if(!snap.exists()) { list.innerHTML = '<div class="text-gray-500 text-center text-sm mt-4">No comments yet.</div>'; return; }
+                snap.forEach(c => {
+                    const com = c.val();
+                    list.innerHTML += `<div class="flex gap-3 mb-4"><img src="${com.profilePic}" class="w-8 h-8 rounded-full border border-gray-800"><div><div class="flex gap-2 items-baseline"><span class="font-bold text-sm text-white">${com.username}</span><span class="text-xs text-gray-500">${new Date(com.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span></div><p class="text-sm text-gray-300 font-serif">${com.text}</p></div></div>`;
+                });
+                list.scrollTop = list.scrollHeight;
+            });
+        }
+
+        function submitComment() {
+            const txt = document.getElementById('comment-input').value.trim();
+            if(!txt || !currentPostIdForComments) return;
+            db.ref(`posts/${currentPostIdForComments}/comments`).push({
+                uid: currentUser.uid, username: userData.username, profilePic: userData.profilePic, text: txt, timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+            document.getElementById('comment-input').value = '';
+        }
+
+        async function loadChatList() {
+             const list = document.getElementById('chat-roster');
+            list.innerHTML = '<p class="text-gray-500 text-center mt-4">Checking mutual follows...</p>';
+            const myFollowingSnap = await db.ref(`users/${currentUser.uid}/following`).get();
+            if (!myFollowingSnap.exists()) { list.innerHTML = '<p class="text-gray-500 text-center mt-4">Follow people to chat!</p>'; return; }
+            const myFollowing = Object.keys(myFollowingSnap.val());
+            list.innerHTML = ''; let count = 0;
+            for (const uid of myFollowing) {
+                const checkBack = await db.ref(`users/${uid}/following/${currentUser.uid}`).get();
+                if (checkBack.exists()) {
+                    count++;
+                    const uSnap = await db.ref(`users/${uid}`).get();
+                    const u = uSnap.val();
+                    const div = document.createElement('div');
+                    div.className = "flex items-center gap-3 cursor-pointer hover:bg-darkGray p-2 rounded";
+                    div.innerHTML = `<img src="${u.profilePic}" class="w-12 h-12 rounded-full bg-gray-700 object-cover"><div><div class="font-bold text-white">${u.username}</div><div class="text-xs text-accent">Mutual Follow <i class="fas fa-exchange-alt"></i></div></div>`;
+                    div.onclick = () => openChat(uid, u.username, u.profilePic);
+                    list.appendChild(div);
+                }
+            }
+            if (count === 0) list.innerHTML = '<p class="text-gray-500 text-center mt-4">No mutual followers found.</p>';
+        }
+
+        function openChat(targetUid, name, pic) {
+            document.getElementById('view-chatList').classList.add('hidden');
+            document.getElementById('view-chatRoom').classList.remove('hidden');
+            document.getElementById('chat-header-name').innerText = name;
+            document.getElementById('chat-header-img').src = pic;
+            currentChatId = [currentUser.uid, targetUid].sort().join('_');
+            const box = document.getElementById('chat-messages');
+            db.ref(`chats/${currentChatId}`).limitToLast(50).on('value', snap => {
+                box.innerHTML = '';
+                snap.forEach(c => {
+                    const m = c.val();
+                    const isMe = m.sender === currentUser.uid;
+                    box.innerHTML += `<div class="flex ${isMe ? 'justify-end' : 'justify-start'}"><div class="${isMe ? 'bg-accent' : 'bg-darkGray'} text-white px-4 py-2 rounded-2xl max-w-[70%] text-sm">${m.text}</div></div>`;
+                });
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
+        function sendMessage() {
+            const txt = document.getElementById('msg-input').value.trim();
+            if(!txt || !currentChatId) return;
+            db.ref(`chats/${currentChatId}`).push({ sender: currentUser.uid, text: txt, timestamp: Date.now() });
+            document.getElementById('msg-input').value = '';
+        }
+
+        function switchProfileTab(tab) {
+            renderProfile(currentUser.uid, tab);
+             document.getElementById('tab-my-posts').className = tab === 'posts' ? "flex-1 py-3 border-b border-white" : "flex-1 py-3 text-gray-500";
+            document.getElementById('tab-saved-posts').className = tab === 'saved' ? "flex-1 py-3 border-b border-white" : "flex-1 py-3 text-gray-500";
+        }
+
+        function renderProfile(uid, type) {
+            const grid = document.getElementById('profile-grid');
+            grid.innerHTML = '<div class="col-span-3 text-center text-gray-500 py-4">Loading...</div>';
+            if (type === 'saved') {
+                db.ref(`users/${uid}/savedPosts`).once('value', async snap => {
+                    grid.innerHTML = '';
+                    if(!snap.exists()) { grid.innerHTML = '<div class="col-span-3 text-center text-gray-500 py-4">No saved posts</div>'; return; }
+                    const keys = Object.keys(snap.val());
+                    for(const key of keys) { const pSnap = await db.ref(`posts/${key}`).get(); if(pSnap.exists()) renderGridItem(pSnap.val(), grid); }
+                });
+            } else {
+                db.ref('posts').orderByChild('uid').equalTo(uid).on('value', snap => {
+                    grid.innerHTML = '';
+                    document.getElementById('prof-posts').innerText = snap.numChildren();
+                    snap.forEach(c => renderGridItem(c.val(), grid));
+                });
+            }
+        }
+
+        function renderGridItem(p, container) {
+            let inner = p.type === 'story' ? `<div class="w-full h-full bg-gray-800 flex items-center justify-center p-2 text-center text-xs font-serif overflow-hidden">${p.title}</div>` : `<img src="${p.imageUrl}" class="w-full h-full object-cover">`;
+            container.innerHTML += `<div class="aspect-square w-full cursor-pointer hover:opacity-90 border border-black">${inner}</div>`;
+        }
+
+        function buyVerification() {
+             if(userData.isVerified) return showToast("Already Verified!");
+             if(confirm("Buy Flashpoint Verified (Mock Payment)?")) { db.ref(`users/${currentUser.uid}`).update({ isVerified: true }); showToast("Verified!"); }
+        }
+
+        function openEditProfile() { document.getElementById('view-editProfile').classList.remove('hidden'); }
+        
+        function saveProfile() {
+            const name = document.getElementById('edit-name').value;
+            const username = document.getElementById('edit-username').value;
+            const bio = document.getElementById('edit-bio').value;
+            const pronouns = document.getElementById('edit-pronouns').value;
+            db.ref(`users/${currentUser.uid}`).update({ name, username, bio, pronouns, profilePic: tempProfilePic });
+            document.getElementById('view-editProfile').classList.add('hidden');
+        }
+
+        function changeProfilePicUrl() { const u = prompt("Image URL:"); if(u) { tempProfilePic = u; document.getElementById('edit-preview-pic').src = u; } }
+        
+        function showToast(msg) {
+            const t = document.getElementById('toast'); t.innerText = msg; t.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => t.classList.add('opacity-0', 'pointer-events-none'), 3000);
+        }
+
+        function promptUploadStory() { /* Standard Story Logic (Image) */ }
+        function loadStories() { /* Standard Story Logic */ }
+    </script>
+</body>
+</html>
